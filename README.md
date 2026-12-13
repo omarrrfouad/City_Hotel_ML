@@ -4,8 +4,6 @@ CSE382 · Predict ADR and cancellation risk, then explore booking segments from 
 
 [GitHub repository](https://github.com/omarrrfouad/City_Hotel_ML) · [Field audit](LEAKAGE.md) · [Milestone 1](MILESTONE1.md)
 
-**Submitted commit SHA** — [INSERT_MILESTONE_1_GITHUB_COMMIT_SHA]
-
 ## Setup
 
 Use Python 3.12. Run commands from the project directory. The tested environment uses Python 3.12.14. In Windows PowerShell run
