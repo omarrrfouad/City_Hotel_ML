@@ -1,0 +1,11 @@
+/.venv/
+/tmp/
+/artifacts/
+/outputs/
+/data/*.csv
+*.zip
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.idea/
+.vscode/
