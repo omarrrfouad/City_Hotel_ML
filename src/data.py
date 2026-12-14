@@ -30,6 +30,11 @@ def load_h2():
     return df
 
 
+def adr_inliers(adr):
+    """Exclude only H2's single flagged rate, after fixing the original split."""
+    return adr.ne(5400)
+
+
 def split_bookings(df):
     # Never use outcomes to group rows. Identical inputs stay together even if labels differ.
     groups = pd.util.hash_pandas_object(df[FEATURES], index=False)
