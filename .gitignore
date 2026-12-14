@@ -4,6 +4,8 @@
 /outputs/
 /data/*.csv
 *.zip
+/City_Hotel_ML_M1/
+/City_Hotel_ML_M2/
 __pycache__/
 *.py[cod]
 .pytest_cache/
