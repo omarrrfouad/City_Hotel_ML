@@ -14,8 +14,14 @@ from .features import CATEGORICAL, FEATURES, NUMERIC
 
 def read_booking(path):
     values = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    return prepare_booking(values)
+
+
+def prepare_booking(values):
+    """Validate the same fields for the desktop form and the JSON command."""
     if not isinstance(values, dict) or set(values) != set(FEATURES):
         raise ValueError("Provide exactly the fields in examples/booking.json. Omit outcomes.")
+    values = values.copy()
     for key in NUMERIC:
         if key == "Children" and values[key] is None:
             values[key] = float("nan")
@@ -37,11 +43,15 @@ def read_booking(path):
     return pd.DataFrame([values], columns=FEATURES)
 
 
-def predict(booking, task):
+def load_model(task):
     path = ARTIFACTS / f"{task}.joblib"
     if not path.exists():
         raise FileNotFoundError(f"Run python main.py tune --task {task} first.")
-    pipeline = joblib.load(path)
+    return joblib.load(path)
+
+
+def predict(booking, task):
+    pipeline = load_model(task)
     name = type(pipeline.named_steps["model"]).__name__
     prediction = pipeline.predict(booking)[0]
     if task == "regression":

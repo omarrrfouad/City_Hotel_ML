@@ -42,7 +42,7 @@ def show(table):
         raise ValueError("Unknown table. Run python main.py show to list saved results.")
     data = pd.read_csv(tables[table])
     # Leave full parameter dictionaries and fold spreads in the CSV for the report.
-    if "candidate" in data:
+    if "candidate" in data and "mae_without" not in data:
         scores = [key for key in data if key.endswith("_mean")]
         if table.endswith("_test"):
             scores = [key for key in data if key.startswith("test_")]
