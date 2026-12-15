@@ -16,7 +16,7 @@ def build(milestone):
         raise SystemExit("Commit the source and report changes before packaging.")
     sha = git("rev-parse", "HEAD")
     files = [ROOT / name for name in [
-        ".gitignore", "main.py", "requirements.txt", "package.py",
+        ".gitignore", "main.py", "app.py", "Start City Hotel.cmd", "requirements.txt", "package.py",
         "examples/booking.json", "LEAKAGE.md", "MILESTONE1.md",
     ]]
     files.extend((ROOT / "src").glob("*.py"))
@@ -40,6 +40,9 @@ def build(milestone):
         files.extend(OUTPUTS / name for name in [
             "clustering.csv", "clustering_search.csv", "cluster_profiles.csv",
             "cluster_pca.png", "cluster_dendrogram.png",
+            "adr_sensitivity_5400.csv",
+            "confusion_logistic.png", "confusion_decision_tree.png",
+            "confusion_random_forest.png", "confusion_reduction.png",
         ])
 
     for path in files:
