@@ -1,0 +1,17 @@
+{
+  "LeadTime": 45,
+  "ArrivalDateYear": 2017,
+  "ArrivalDateMonth": "May",
+  "ArrivalDateDayOfMonth": 12,
+  "StaysInWeekendNights": 2,
+  "StaysInWeekNights": 3,
+  "Adults": 2,
+  "Children": 0,
+  "Babies": 0,
+  "Meal": "BB",
+  "Country": "PRT",
+  "MarketSegment": "Online TA",
+  "DistributionChannel": "TA/TO",
+  "ReservedRoomType": "A",
+  "CustomerType": "Transient"
+}
