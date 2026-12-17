@@ -120,3 +120,64 @@ class DeploymentTests(unittest.TestCase):
                     self.assertLess(ratio[:-1].sum(), 0.95)
                 if name.endswith("_lda"):
                     self.assertEqual(pipeline[:-1].transform(row).shape, (1, 1))
+
+
+class ClassificationMetricsTests(unittest.TestCase):
+
+    def test_classification_metrics_match_sklearn(self):
+        from src.classification import metrics_from_counts
+        from sklearn.metrics import (
+            accuracy_score, precision_score, recall_score, f1_score
+        )
+
+        tn, fp, fn, tp = 8452, 913, 2247, 4206
+        actual = [0] * (tn + fp) + [1] * (fn + tp)
+        predicted = [0] * tn + [1] * fp + [0] * fn + [1] * tp
+
+        metrics = metrics_from_counts(tn, fp, fn, tp)
+
+        self.assertAlmostEqual(
+            metrics["accuracy"], accuracy_score(actual, predicted)
+        )
+        self.assertAlmostEqual(
+            metrics["precision"], precision_score(actual, predicted)
+        )
+        self.assertAlmostEqual(
+            metrics["recall"], recall_score(actual, predicted)
+        )
+        self.assertAlmostEqual(
+            metrics["f1"], f1_score(actual, predicted)
+        )
+
+    def test_classification_metrics_zero_division(self):
+        from src.classification import metrics_from_counts
+
+        metrics = metrics_from_counts(0, 0, 0, 0)
+        self.assertTrue(all(value == 0.0 for value in metrics.values()))
+
+        metrics = metrics_from_counts(10, 0, 5, 0)
+        self.assertEqual(metrics["precision"], 0.0)
+        self.assertEqual(metrics["recall"], 0.0)
+        self.assertEqual(metrics["f1"], 0.0)
+
+    @unittest.skipUnless(
+        (ARTIFACTS / "classification_candidates.joblib").exists()
+        and (ARTIFACTS / "classification.joblib").exists(),
+        "Run classification tune first"
+    )
+    def test_classification_winner(self):
+        bundle = joblib.load(
+            ARTIFACTS / "classification_candidates.joblib"
+        )
+        cv = pd.DataFrame(bundle["cv"]).set_index("candidate")
+        winner = cv.cv_f1_mean.idxmax()
+
+        self.assertEqual(cv.index[cv.selected].item(), winner)
+
+        deployed = joblib.load(ARTIFACTS / "classification.joblib")
+        row = read_booking(EXAMPLE)
+
+        np.testing.assert_allclose(
+            deployed.predict_proba(row),
+            bundle["pipelines"][winner].predict_proba(row)
+        )
