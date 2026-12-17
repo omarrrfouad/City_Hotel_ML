@@ -85,6 +85,7 @@ def evaluate(X_test, y_test, task):
     columns = ["candidate", "selected", *[f"test_{key}" for key in TASKS[task].SCORING]]
     if task == "classification":
         plot_confusion_matrices(results)
+        plot_classification_comparison(results, candidates['pipelines'], X_test, y_test)
         columns += ["tn", "fp", "fn", "tp"]
     print(results[columns].round(4).to_string(index=False))
     if comparisons:
@@ -96,3 +97,55 @@ def evaluate(X_test, y_test, task):
     selected = results.loc[results["selected"], "candidate"].item()
     print(f"Selected during validation: {selected}.")
     return results
+
+
+def plot_classification_comparison(results, pipelines, X_test, y_test):
+    from sklearn.metrics import roc_curve
+
+    families = ["logistic", "decision_tree", "random_forest"]
+    names = ["Logistic Regression", "Decision Tree", "Random Forest"]
+    scores = results.set_index("candidate")
+
+    fig = Figure(figsize=(8, 6), layout="constrained")
+    ax = fig.subplots()
+
+    for family, name in zip(families, names):
+        candidate = family + "_tuned"
+        pipeline = pipelines[candidate]
+        probabilities = pipeline.predict_proba(X_test)[:, 1]
+        fpr, tpr, _ = roc_curve(y_test, probabilities)
+        auc = scores.loc[candidate, "test_roc_auc"]
+        ax.plot(fpr, tpr, label=f"{name} (AUC={auc:.4f})")
+
+    ax.plot([0, 1], [0, 1], "--", color="gray")
+    ax.set(xlabel="False Positive Rate", ylabel="True Positive Rate",
+           title="ROC Curve Comparison - Tuned Models")
+    ax.legend()
+    ax.grid(alpha=0.2)
+    fig.savefig(OUTPUTS / "classification_roc_curves.png", dpi=160)
+
+    pipeline = pipelines["random_forest_tuned"]
+    features = pipeline.named_steps["prepare"].get_feature_names_out()
+    importance = pipeline.named_steps["model"].feature_importances_
+    ranking = pd.Series(importance, index=features).nlargest(12)
+
+    fig = Figure(figsize=(10, 6), layout="constrained")
+    ax = fig.subplots()
+    ranking.sort_values().plot.barh(ax=ax, color="#32968c")
+    ax.set(title="Random Forest - Top 12 Features",
+           xlabel="Feature Importance")
+    fig.savefig(OUTPUTS / "classification_feature_importance.png", dpi=160)
+
+    comparison = pd.DataFrame({
+        "Baseline": [scores.loc[f + "_baseline", "cv_f1_mean"] for f in families],
+        "Tuned": [scores.loc[f + "_tuned", "cv_f1_mean"] for f in families],
+    }, index=names)
+
+    fig = Figure(figsize=(9, 5), layout="constrained")
+    ax = fig.subplots()
+    comparison.plot.bar(ax=ax, color=["#ee8850", "#32968c"], rot=0)
+    ax.set(title="Baseline vs Tuned Classification",
+           ylabel="Mean Cross-validation F1 Score", ylim=(0, 1))
+    for bars in ax.containers:
+        ax.bar_label(bars, fmt="%.4f", padding=3)
+    fig.savefig(OUTPUTS / "classification_performance.png", dpi=160)
