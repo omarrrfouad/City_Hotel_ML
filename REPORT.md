@@ -98,6 +98,45 @@ Tuning the forest caught **388 more cancellations** and raised **293 more false 
 
 ![Logistic regression confusion matrices with PCA and LDA](outputs/confusion_reduction.png)
 
+
+### Additional Classification Analysis - MS2
+
+The tuned Random Forest was selected using the highest mean
+cross-validation F1-score of 0.7042.
+
+On the held-out test set of 15,818 bookings, it achieved:
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 80.02% |
+| Precision | 82.16% |
+| Recall | 65.18% |
+| F1-score | 72.69% |
+| ROC-AUC | 88.74% |
+
+Compared with the baseline Random Forest, tuning detected
+388 additional cancellations but generated 293 additional
+false alerts. Approximately 34.82% of actual cancellations
+were still missed.
+
+The tuned model provides a better balance between precision
+and recall, although the baseline model has higher precision.
+
+Additional evaluation visualizations:
+
+- ROC curve comparison of the three tuned classifiers.
+- Random Forest feature importance for the top 12 features.
+- Baseline versus tuned cross-validation F1-score comparison.
+
+Feature importance describes model behavior, not causal effects.
+
+The visualizations are generated locally in the outputs directory
+by running classification evaluation.
+
+Classification tests verify metric calculations against
+scikit-learn, zero-division handling, model selection,
+and consistency of saved-model predictions.
+
 ### PCA and LDA
 
 The original training representation has 67 columns. Full-SVD PCA retains the smallest set capturing 95% of variance, a fixed compression rule independent of the test scores. The full refit retained 28 components (95.02%). The first 27 explained 94.49%. [Regression variance](outputs/regression_pca_variance.csv) and [classification variance](outputs/classification_pca_variance.csv) agree because the training inputs match.
