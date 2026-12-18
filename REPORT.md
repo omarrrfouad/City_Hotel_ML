@@ -178,3 +178,37 @@ The mixture instead separates a smaller group of 10,418 bookings, 58.5% direct a
 The desktop form (`python app.py`) starts with an editable booking. It uses the same validation and saved pipelines as the CLI. For the sample with 45 days of lead time, it predicts €139.36 per night and a 59.7% cancellation probability. Changing only the lead time to five days gives €149.21 and 34.3%. This illustrates how the models respond to an input change without establishing a causal effect.
 
 Follow the [README](README.md) for setup, exact commands, the roster and numbered responsibilities. The saved supervised pipelines include fitted imputers, encoders, scalers and estimators. Candidate bundles retain fitted PCA and LDA variants. The independent clustering bundle stores preparation, projection, sample positions and selected estimators. The CLI loads saved winners for new requests and has no training fallback.
+
+
+### Additional Clustering Analysis - MS2
+
+Three clustering algorithms (K-Means, Gaussian Mixture and Agglomerative
+Ward) were each evaluated for K = 2 to 6, giving 15 configurations. Only
+unsupervised features were used; ADR and IsCanceled were excluded.
+
+| K | K-Means silhouette | GMM silhouette | Agglomerative silhouette |
+|---|---:|---:|---:|
+| 2 | 0.216 | 0.259 | 0.414 |
+| 3 | 0.242 | 0.164 | 0.254 |
+| 4 | 0.229 | 0.191 | 0.194 |
+| 5 | 0.240 | 0.168 | 0.218 |
+| 6 | 0.240 | 0.133 | 0.230 |
+
+Agglomerative clustering with K = 2 achieved the best internal scores
+(silhouette 0.414, Davies-Bouldin 1.134). K-Means peaked at K = 3
+(silhouette 0.242, Davies-Bouldin 1.574), which also gives the most
+interpretable customer groups: Early planners (64.98%), Short-notice
+travelers (28.60%) and Families with children (6.42%).
+
+Agglomerative results are based on a random sample of 2,000 bookings
+because the dendrogram and Ward linkage are costly on the full dataset,
+so its scores are not directly comparable with the full-data models.
+PCA is used only to visualise the clusters in two dimensions.
+
+Additional figures are generated locally in the outputs directory:
+Silhouette vs K, Davies-Bouldin vs K, and the K-Means cluster size
+distribution.
+
+Silhouette and Davies-Bouldin are internal measures. They show how
+well separated the clusters are, not whether the segments are useful
+for business decisions.
