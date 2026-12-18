@@ -28,9 +28,9 @@ def build(milestone):
     ])
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     if milestone == 1:
-        readme = readme.replace(" · [Final report](REPORT.md)", "")
+        readme = readme.replace(" · [Final report](REPORT.md) · [PDF report](REPORT.pdf)", "")
     else:
-        files.append(ROOT / "REPORT.md")
+        files.extend([ROOT / "REPORT.md", ROOT / "REPORT.pdf"])
         for task in ["regression", "classification"]:
             for table in ["cv", "test", "search", "pca_variance"]:
                 files.append(OUTPUTS / f"{task}_{table}.csv")
@@ -39,6 +39,9 @@ def build(milestone):
                 files.append(baseline)
         files.extend(OUTPUTS / name for name in [
             "clustering.csv", "clustering_search.csv", "cluster_profiles.csv",
+            "classification_roc_curves.png", "classification_feature_importance.png",
+            "classification_performance.png", "cluster_silhouette_vs_k.png",
+            "cluster_davies_bouldin_vs_k.png", "cluster_size_distribution.png",
             "cluster_pca.png", "cluster_dendrogram.png",
             "adr_sensitivity_5400.csv",
             "confusion_logistic.png", "confusion_decision_tree.png",

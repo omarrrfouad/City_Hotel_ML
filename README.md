@@ -2,7 +2,9 @@
 
 CSE382 · Predict ADR and cancellation risk, then explore booking segments from City Hotel H2 only.
 
-[GitHub repository](https://github.com/omarrrfouad/City_Hotel_ML) · [Field audit](LEAKAGE.md) · [Milestone 1](MILESTONE1.md)
+[GitHub repository](https://github.com/omarrrfouad/City_Hotel_ML) · [Field audit](LEAKAGE.md) · [Milestone 1](MILESTONE1.md) · [Final report](REPORT.md) · [PDF report](REPORT.pdf)
+
+**Submitted commit SHA** — The packaging script inserts the full Git commit ID in the ZIP copy of this README.
 
 ## Setup
 
@@ -20,7 +22,7 @@ The ZIP includes `data/H2.csv`. For a fresh Git clone, save the [course H2 mirro
 
 ## Two-person Milestone 1
 
-Member 1 checks the data and plots with `python main.py analyze`. Member 2 can reproduce the entire initial stage, including EDA, in one command.
+Omar Fouad checks the data and plots with `python main.py analyze`. Ali Alaa can reproduce the entire initial stage, including EDA, in one command.
 
 ```bash
 python main.py milestone1
@@ -45,7 +47,13 @@ python main.py predict --input examples/booking.json
 
 The split and CV folds are reconstructed from identical input profiles with seed 42. Keep the source file, seed and feature definitions unchanged between training and evaluation. Use `--task regression` or `--task classification` with `train`, `tune`, `evaluate` or `predict` to run one task. The default is both. `python main.py --help` lists the commands.
 
-## Live demo
+## Desktop demo
+
+Run `python main.py tune` once if the saved pipelines are missing. Launch the form with `python app.py` or double-click `Start City Hotel.cmd` on Windows. The form requires Python with Tkinter support.
+
+Choose a group, direct, family, default or last-minute booking from **Sample booking**. Edit any of the 15 fields and select **Predict** to see the nightly rate, cancellation decision and estimated probability. **Reset sample** restores the selected preset. Compare samples 4 and 5 to change only the lead time from 45 to 5 days.
+
+## CLI demo
 
 Once the models exist, the following commands read saved results or pipelines. No retraining or CSV input from H2 is required.
 
@@ -53,6 +61,7 @@ Once the models exist, the following commands read saved results or pipelines. N
 python main.py show
 python main.py show quality
 python main.py show regression_cv
+python main.py show adr_sensitivity_5400
 python main.py show classification_search
 python main.py show classification_test
 python main.py show clustering
@@ -76,19 +85,18 @@ Copy `examples/booking.json`, edit the 15 fields and pass the new file to `--inp
 
 ## Team
 
-**Roster** — Omar Fouad, Ali Alaa, Ali Koura, Abdullah Zaky and Mark Sameh.
-
-These numbered work areas are unassigned. Their order does not associate a task with a name. Before submission, map each number to its actual contributor, GitHub handle and relevant commits. Each student should commit their own work and be ready to explain the whole project.
-
-| Role | Proposed responsibility | GitHub handle and commit evidence |
+| Member | Milestone 1 | Milestone 2 |
 |---|---|---|
-| Member 1 | Repository setup, source verification, EDA and audit | Pending |
-| Member 2 | Grouped splits, reusable preprocessing, baselines and CLI integration | Pending |
-| Member 3 | Regression, search, PCA and error analysis | Pending |
-| Member 4 | Classification, search, LDA and confusion matrices | Pending |
-| Member 5 | Clustering, profiles, visualization and demo checks | Pending |
+| **Omar Fouad** | Data verification, EDA, feature selection, preliminary leakage audit and K-Means baseline | Data cleaning, EDA, feature selection, train/test and CV verification, leakage audit and reporting |
+| **Ali Alaa** | Preprocessing, train/test splitting, cross-validation and supervised baselines | Regression models, hyperparameter tuning, evaluation and model selection |
+| **Abdullah Zaky** | — | Preprocessing pipelines, PCA, LDA, dimensionality reduction comparisons, application and saved model inference |
+| **Ali Koura** | — | Classification models, hyperparameter tuning, evaluation and confusion matrices |
+| **Mark Sameh** | — | Clustering algorithms, parameter optimization, internal evaluation metrics, visualization and cluster interpretation |
+
 
 ## Packaging
+
+The figures and tables linked from the reports are generated locally and included in the submission ZIP. Run the full workflow above to recreate them after cloning.
 
 After committing the relevant version and generating its results, build the appropriate local archive with `python package.py 1` or `python package.py 2`. The script inserts the local SHA in the archived README. It includes H2, source, tests, the applicable reports and results. It excludes Git metadata, environments and fitted objects. It neither commits nor pushes. For a genuine milestone submission use the corresponding commit and its regenerated results. A later reconstruction cannot establish earlier contributions.
 
