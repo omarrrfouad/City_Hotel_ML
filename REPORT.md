@@ -1,10 +1,14 @@
 # City Hotel Booking Demand · Final report
 
+This project uses City Hotel booking requests to estimate the daily room rate before quoting, predict cancellation at booking entry and identify recurring trip patterns. The first two tasks use labeled examples. The third groups bookings using six request attributes without seeing either outcome.
+
 **The two tuned random forests won on grouped cross-validation.** The deployed rate model missed by 11.94 ADR units on average on the holdout. The cancellation model identified 4,206 of 6,453 canceled bookings, with 913 false alerts. The clearest segmentation distinction was whether children were included in the party.
 
 ## Data and method
 
 H2 contains 79,330 bookings due to arrive from July 2015 through August 2017. All 31 source labels remain intact. No other hotel supplied data. The [source checks](outputs/quality.csv) count 25,902 repetitions after the first occurrence, 331 zero-night stays, 167 zero-guest records and 1,208 zero rates. We retained these rows because the extract lacks a unique booking ID or a reliable rule for classifying mistakes.
+
+**Zero-night bookings.** All 331 have an ADR of zero. The final status was check-out for 308, canceled for 16 and no-show for seven. Of these bookings, 67 also listed no guests and 208 had zero lead time. The extract does not establish why the hotel recorded them this way. We kept them in all three tasks, so the reported ADR errors cover the full booking population, including requests without an overnight stay.
 
 The [schema](outputs/schema.csv) shows 75,641 missing Company values and 8,131 missing Agent values. Both identifiers were excluded. Country has 24 missing values and Children has four. The loader strips padding and reads NULLs. Each supervised fit imputes numeric medians and a missing category, standardizes numeric fields, and one-hot encodes categories. Levels below 0.5% of the fitting rows share a bin, particularly useful for the 166 countries. An unseen category contributes zeros for that field.
 
@@ -21,6 +25,8 @@ The [original study](https://pmc.ncbi.nlm.nih.gov/articles/PMC6297060/) describe
 Seed 42 sets aside 10,000 of 49,999 distinct input profiles, yielding 15,818 test bookings. [Three grouped folds](outputs/folds.csv) cover the other 63,512. Preprocessing and reductions are fitted inside each fold. GridSearchCV compares the same splits for each configuration. A lower mean absolute error favors typical price accuracy, while higher positive-class F1 balances missed cancellations with false alerts. The default classifier decision rule remains fixed. The best mean CV score in each task determines deployment, including baseline and reduction candidates. Each frozen candidate was refitted on all training data before the final comparison.
 
 ## Search spaces and model selection
+
+Ridge and logistic regression provide linear benchmarks. A single tree allows prices or cancellation probabilities to vary across combinations of booking fields. The forest averages many trees to reduce sensitivity to any one tree’s splits.
 
 Each task tests nine grid configurations in addition to the baselines and reduction runs. The forests use 40 trees to keep the classroom demo practical. Values in braces form a Cartesian grid within a row.
 
@@ -98,44 +104,19 @@ Tuning the forest caught **388 more cancellations** and raised **293 more false 
 
 ![Logistic regression confusion matrices with PCA and LDA](outputs/confusion_reduction.png)
 
+### Classification trade-offs
 
-### Additional Classification Analysis - MS2
+The tuned forest achieved the highest mean validation F1 (.7042). The baseline forest was more precise, but detected fewer cancellations. Even after tuning, the forest missed 34.82% of actual cancellations.
 
-The tuned Random Forest was selected using the highest mean
-cross-validation F1-score of 0.7042.
+![Mean validation F1 before and after tuning](outputs/classification_performance.png)
 
-On the held-out test set of 15,818 bookings, it achieved:
+The ROC curves compare the three tuned classifiers across decision thresholds. The forest had the highest test ROC-AUC (.8874). The test curves were used for reporting only.
 
-| Metric | Result |
-|---|---:|
-| Accuracy | 80.02% |
-| Precision | 82.16% |
-| Recall | 65.18% |
-| F1-score | 72.69% |
-| ROC-AUC | 88.74% |
+![ROC curves for the tuned classifiers](outputs/classification_roc_curves.png)
 
-Compared with the baseline Random Forest, tuning detected
-388 additional cancellations but generated 293 additional
-false alerts. Approximately 34.82% of actual cancellations
-were still missed.
+The chart ranks the 12 prepared features that contributed most to impurity reduction in the tuned forest. A one-hot category represents one level of a field. The ranking describes model behavior and cannot establish causation.
 
-The tuned model provides a better balance between precision
-and recall, although the baseline model has higher precision.
-
-Additional evaluation visualizations:
-
-- ROC curve comparison of the three tuned classifiers.
-- Random Forest feature importance for the top 12 features.
-- Baseline versus tuned cross-validation F1-score comparison.
-
-Feature importance describes model behavior, not causal effects.
-
-The visualizations are generated locally in the outputs directory
-by running classification evaluation.
-
-Classification tests verify metric calculations against
-scikit-learn, zero-division handling, model selection,
-and consistency of saved-model predictions.
+![Top 12 features in the tuned classification forest](outputs/classification_feature_importance.png)
 
 ### PCA and LDA
 
@@ -155,6 +136,22 @@ K-Means with ten starts and a diagonal Gaussian mixture each fit 79,330 rows. Wa
 | Gaussian mixture | .164 | 2.281 | 2 | .259 | 2.506 |
 | Ward | .254 | 1.634 | 2 | .414 | 1.134 |
 
+### Choosing the number of groups
+
+| K | K-Means silhouette | GMM silhouette | Agglomerative silhouette |
+|---|---:|---:|---:|
+| 2 | 0.216 | 0.259 | 0.414 |
+| 3 | 0.242 | 0.164 | 0.254 |
+| 4 | 0.229 | 0.191 | 0.194 |
+| 5 | 0.240 | 0.168 | 0.218 |
+| 6 | 0.240 | 0.133 | 0.230 |
+
+All scores use the same 2,000 bookings. Ward also fits on that sample, whereas K-Means and the mixture fit on all 79,330. The comparison describes separation on the common sample and does not establish which grouping will work best on future bookings.
+
+![Silhouette across cluster counts](outputs/cluster_silhouette_vs_k.png)
+
+![Davies–Bouldin index across cluster counts](outputs/cluster_davies_bouldin_vs_k.png)
+
 The [15 trials](outputs/clustering_search.csv) show that K-Means kept its original count, with five clusters close behind at .240. The mixture improved silhouette while DB worsened. Ward's strongest split isolates just 124 sampled bookings (6.2%) averaging 1.46 children from 1,876 with none. Standardizing a sparse count makes this distinction prominent. A high score alone does not imply balanced customer groups.
 
 ![Common scoring sample projected onto two principal components](outputs/cluster_pca.png)
@@ -169,46 +166,30 @@ The two displayed axes explain 43.2% of variance together. The algorithms fitted
 | 1 | 22,685 (28.6%) | Shorter trips, averaging 41 days ahead, 1.37 adults and 2.01 nights. |
 | 2 | 5,093 (6.4%) | Parties averaging 1.42 children. Online travel agents account for 78.3%. |
 
+![Number of bookings in each K-Means group](outputs/cluster_size_distribution.png)
+
 The mixture instead separates a smaller group of 10,418 bookings, 58.5% direct and averaging 67 days ahead, from 68,912 bookings averaging 116 days ahead. Ward's upper merges below show that the last two merge distances are close. The two-group decision comes from the scores, while the branch colors illustrate the tree.
 
 ![Ward tree with the final 25 subtrees](outputs/cluster_dendrogram.png)
 
-## Reproduction and team
+## Application and reproduction
 
 The desktop form (`python app.py`) starts with an editable booking. It uses the same validation and saved pipelines as the CLI. For the sample with 45 days of lead time, it predicts €139.36 per night and a 59.7% cancellation probability. Changing only the lead time to five days gives €149.21 and 34.3%. This illustrates how the models respond to an input change without establishing a causal effect.
 
-Follow the [README](README.md) for setup, exact commands, the roster and numbered responsibilities. The saved supervised pipelines include fitted imputers, encoders, scalers and estimators. Candidate bundles retain fitted PCA and LDA variants. The independent clustering bundle stores preparation, projection, sample positions and selected estimators. The CLI loads saved winners for new requests and has no training fallback.
+Follow the [README](README.md) for setup, exact commands, GitHub accounts and links to team pull requests. The saved supervised pipelines include fitted imputers, encoders, scalers and estimators. Candidate bundles retain fitted PCA and LDA variants. The independent clustering bundle stores preparation, projection, sample positions and selected estimators. The CLI loads saved winners for new requests and has no training fallback.
 
+## Conclusion
 
-### Additional Clustering Analysis - MS2
+For the live application, the team chose both forests using grouped validation. The ADR model averaged 11.94 units of absolute error on the full holdout. A single extreme rate explains much of its squared error. The cancellation model identified about two thirds of cancellations, so a low predicted risk still warrants caution. Ward separated parties with children most clearly on the sample, while K-Means also distinguished short-notice trips from earlier bookings across the hotel.
 
-Three clustering algorithms (K-Means, Gaussian Mixture and Agglomerative
-Ward) were each evaluated for K = 2 to 6, giving 15 configurations. Only
-unsupervised features were used; ADR and IsCanceled were excluded.
+## Team responsibilities and contributions
 
-| K | K-Means silhouette | GMM silhouette | Agglomerative silhouette |
-|---|---:|---:|---:|
-| 2 | 0.216 | 0.259 | 0.414 |
-| 3 | 0.242 | 0.164 | 0.254 |
-| 4 | 0.229 | 0.191 | 0.194 |
-| 5 | 0.240 | 0.168 | 0.218 |
-| 6 | 0.240 | 0.133 | 0.230 |
+| Member | Milestone 1 | Milestone 2 |
+|---|---|---|
+| **Omar Fouad** | Data verification, EDA, feature selection, preliminary leakage audit and K-Means baseline | Data cleaning, EDA, feature selection, train/test and CV verification, leakage audit and reporting |
+| **Ali Alaa** | Preprocessing, train/test splitting, cross-validation and supervised baselines | Regression models, hyperparameter tuning, evaluation and model selection |
+| **Abdullah Zaky** | — | Preprocessing pipelines, PCA, LDA, dimensionality reduction comparisons, application and saved model inference |
+| **Ali Koura** | — | Classification models, hyperparameter tuning, evaluation and confusion matrices |
+| **Mark Sameh** | — | Clustering algorithms, parameter optimization, internal evaluation metrics, visualization and cluster interpretation |
 
-Agglomerative clustering with K = 2 achieved the best internal scores
-(silhouette 0.414, Davies-Bouldin 1.134). K-Means peaked at K = 3
-(silhouette 0.242, Davies-Bouldin 1.574), which also gives the most
-interpretable customer groups: Early planners (64.98%), Short-notice
-travelers (28.60%) and Families with children (6.42%).
-
-Agglomerative results are based on a random sample of 2,000 bookings
-because the dendrogram and Ward linkage are costly on the full dataset,
-so its scores are not directly comparable with the full-data models.
-PCA is used only to visualise the clusters in two dimensions.
-
-Additional figures are generated locally in the outputs directory:
-Silhouette vs K, Davies-Bouldin vs K, and the K-Means cluster size
-distribution.
-
-Silhouette and Davies-Bouldin are internal measures. They show how
-well separated the clusters are, not whether the segments are useful
-for business decisions.
+See the [README](README.md#team) for GitHub accounts and the [MS1 report](MILESTONE1.md) for the initial plan.

@@ -28,13 +28,17 @@ Three grouped validation folds cover 63,512 training rows. Their cancellation ra
 
 Supervised figures are means over validation folds. K-Means fits all 79,330 bookings with ten starts. Its scores use a fixed random sample of 2,000 for manageable distance calculations. The clustering pipeline log-transforms the horizon and night counts, scales numeric inputs and one-hot encodes market segment.
 
-## Two-person workflow and handoff
+## Team contributions
 
-The numbers below identify proposed responsibilities. The [team roster](README.md#team) is separate pending confirmation of individual work and GitHub handles.
-
-| Role | Initial work and checks |
+| Member | Milestone 1 responsibilities |
 |---|---|
-| Member 1 | Set up GitHub and the environment, verify H2, inspect EDA and review the feature audit. Run `python main.py analyze`. |
-| Member 2 | Check grouped folds, preprocessing and baseline scores. Run `python main.py milestone1` and review the report with Member 1. |
+| **Omar Fouad** | Data verification, EDA, feature selection, preliminary leakage audit and K-Means baseline |
+| **Ali Alaa** | Preprocessing, train/test splitting, cross-validation and supervised baselines |
 
-For the next milestone, Member 3 can lead regression and PCA, Member 4 classification and LDA, and Member 5 clustering and profiles. Members 1 and 2 can integrate the CLI, review leakage, test artifact reloads and assemble the report. Compare all three families per task, tune on training folds or internal clustering scores, lock selections, then evaluate once. Record actual commits before claiming individual credit.
+## Plan for Milestone 2
+
+1. Compare Ridge and logistic regression with decision trees and random forests. Evaluate baseline and tuned configurations on the same grouped folds.
+2. Fit PCA inside each training fold, report explained variance and compare both linear models with and without PCA. Compare original, PCA and LDA features for logistic regression.
+3. Compare K-Means, Gaussian mixtures and Ward clustering across several cluster counts using silhouette and Davies–Bouldin scores. Visualize and interpret the resulting groups without using either target.
+4. Select the regression model by lowest mean validation MAE and the classifier by highest mean validation F1. Freeze both choices before evaluating all candidates on the held-out test set.
+5. Save the fitted pipelines and build an application that predicts ADR and cancellation risk from a new booking without retraining. Complete the leakage audit and final report.
