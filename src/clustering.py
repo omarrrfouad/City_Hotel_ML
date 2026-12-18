@@ -157,6 +157,47 @@ def _plot_dendrogram(model):
     axis.set_ylabel("Ward merge distance")
     figure.savefig(OUTPUTS / "cluster_dendrogram.png", dpi=150)
 
+def _plot_additional_figures():
+    """MS2: Silhouette vs K, Davies-Bouldin vs K, and cluster size chart."""
+    import pandas as pd
+    import matplotlib.pyplot as plt
+
+    search = pd.read_csv(OUTPUTS / "clustering_search.csv")
+    profiles = pd.read_csv(OUTPUTS / "cluster_profiles.csv")
+
+    for metric, title, filename in [
+        ("silhouette",
+         "Silhouette Score vs Number of Clusters (higher is better)",
+         "cluster_silhouette_vs_k.png"),
+        ("davies_bouldin",
+         "Davies-Bouldin Index vs Number of Clusters (lower is better)",
+         "cluster_davies_bouldin_vs_k.png"),
+    ]:
+        figure, axis = plt.subplots(figsize=(7, 4.5))
+        for name, group in search.groupby("algorithm"):
+            group = group.sort_values("clusters")
+            axis.plot(group["clusters"], group[metric], marker="o", label=name)
+        axis.set_xlabel("Number of clusters (K)")
+        axis.set_ylabel(metric.replace("_", " ").title())
+        axis.set_title(title)
+        axis.set_xticks(sorted(search["clusters"].unique()))
+        axis.grid(alpha=0.3)
+        axis.legend()
+        figure.tight_layout()
+        figure.savefig(OUTPUTS / filename, dpi=150)
+        plt.close(figure)
+
+    kmeans = profiles[profiles["algorithm"] == "K-Means"].sort_values("cluster")
+    figure, axis = plt.subplots(figsize=(7, 4.5))
+    bars = axis.bar(kmeans["cluster"].astype(str), kmeans["bookings"])
+    axis.bar_label(bars, fmt="{:,.0f}")
+    axis.set_xlabel("K-Means cluster")
+    axis.set_ylabel("Bookings")
+    axis.set_title("K-Means Cluster Size Distribution")
+    figure.tight_layout()
+    figure.savefig(OUTPUTS / "cluster_size_distribution.png", dpi=150)
+    plt.close(figure)
+
 
 def _compare(bookings, matrix, sample_positions, milestone):
     cluster_counts = (BASELINE_COUNT,) if milestone else CLUSTER_COUNTS
@@ -220,6 +261,7 @@ def run_clustering(df, *, milestone=False):
     projection = pca.transform(matrix[sample_positions])
     _plot_pca(projection, pca, sample_labels)
     _plot_dendrogram(chosen_models[WARD])
+    _plot_additional_figures()
     joblib.dump(
         {
             "preprocessor": preprocessor,

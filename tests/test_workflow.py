@@ -181,3 +181,20 @@ class ClassificationMetricsTests(unittest.TestCase):
             deployed.predict_proba(row),
             bundle["pipelines"][winner].predict_proba(row)
         )
+
+class TestClusteringOutputs(unittest.TestCase):
+    def test_kmeans_profiles_cover_all_bookings(self):
+        path = Path("outputs/cluster_profiles.csv")
+        if not path.exists():
+            self.skipTest("Run main.py cluster first")
+        df = pd.read_csv(path)
+        kmeans = df[df["algorithm"] == "K-Means"]
+        self.assertEqual(int(kmeans["bookings"].sum()), 79330)
+
+    def test_additional_figures_exist(self):
+        if not Path("outputs/clustering.csv").exists():
+            self.skipTest("Run main.py cluster first")
+        for name in ["cluster_silhouette_vs_k.png",
+                     "cluster_davies_bouldin_vs_k.png",
+                     "cluster_size_distribution.png"]:
+            self.assertTrue(Path("outputs", name).exists(), name)
